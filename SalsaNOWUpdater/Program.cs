@@ -14,7 +14,7 @@ namespace SalsaNOWUpdater
 
         private static async Task Main(string[] args)
         {
-            string jsonUrl = "https://salsanowfiles.work/jsons/update.json";
+            string jsonUrl = "https://storage.zortos.me/salsanow/jsons/update.json";
 
             // Making sure no SSL/TLS issues occur
             ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12 | SecurityProtocolType.Tls13;
