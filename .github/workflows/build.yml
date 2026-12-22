@@ -1,0 +1,53 @@
+name: Build
+
+on:
+  push:
+    branches: [ master ]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build x64
+    runs-on: windows-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Add MSBuild to PATH
+        uses: microsoft/setup-msbuild@30375c66a4eea26614e0d39710365f22f8b0af57 # v3
+        with:
+          msbuild-architecture: x64
+
+      - name: Restore packages
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          nuget restore '.\SalsaNOWUpdater.sln' -PackagesDirectory '.\packages' -NonInteractive
+          if (-not (Test-Path '.\packages\Fody.6.9.3\build\Fody.targets')) { throw 'NuGet restore did not populate packages' }
+          if (-not (Test-Path '.\packages\Costura.Fody.6.0.0\build\Costura.Fody.props')) { throw 'NuGet restore did not populate packages' }
+
+      - name: Build
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          msbuild '.\SalsaNOWUpdater\SalsaNOWUpdater.csproj' /t:Rebuild /p:Configuration=Release /p:Platform=AnyCPU /v:minimal /bl:salsanowupdater.binlog
+
+      - name: Verify output
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if (-not (Test-Path '.\SalsaNOWUpdater\bin\Release\SalsaNOWUpdater.exe')) { throw 'SalsaNOWUpdater executable is missing' }
+          Get-ChildItem '.\SalsaNOWUpdater\bin\Release' -File
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: salsanowupdater-x64-${{ github.sha }}
+          path: SalsaNOWUpdater/bin/Release/SalsaNOWUpdater.exe
+          if-no-files-found: error
